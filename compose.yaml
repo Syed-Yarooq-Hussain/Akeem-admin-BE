@@ -1,0 +1,78 @@
+# Local development only. Production uses managed PostgreSQL, private S3 and authenticated SMTP.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: websites
+      POSTGRES_PASSWORD: local-db-password
+      POSTGRES_DB: websites
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U websites']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  storage:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-local-storage}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-local-storage-password}
+    ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
+    volumes: ['object-data:/data']
+  storage-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on: [storage]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local-storage}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local-storage-password}
+      S3_BUCKET: ${S3_BUCKET:-private-cvs}
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - 'until mc alias set local http://storage:9000 "$${AWS_ACCESS_KEY_ID}" "$${AWS_SECRET_ACCESS_KEY}"; do sleep 2; done; mc mb --ignore-existing "local/$${S3_BUCKET}" && mc anonymous set none "local/$${S3_BUCKET}"'
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+  scanner:
+    image: clamav/clamav:1.4
+    profiles: [scanner]
+    ports: ['127.0.0.1:3310:3310']
+    volumes: ['clam-data:/var/lib/clamav']
+  migrate:
+    build: { context: ., target: migration }
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgres://websites:local-db-password@db:5432/websites
+      NODE_ENV: development
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    build: { context: ., target: runtime }
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://websites:local-db-password@db:5432/websites
+      S3_ENDPOINT: http://storage:9000
+      SMTP_HOST: mail
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
+      mail: { condition: service_started }
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  postgres-data:
+  object-data:
+  clam-data:
