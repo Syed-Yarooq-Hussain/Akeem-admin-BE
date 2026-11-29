@@ -28,7 +28,11 @@ describe('PostgreSQL API integration', () => {
     if (!url || !new URL(url).pathname.endsWith('_test'))
       throw new Error('TEST_DATABASE_URL must point to a disposable database ending in _test');
     Object.assign(process.env, {
-      DATABASE_URL: url,
+      DB_HOST: new URL(url).hostname,
+      DB_PORT: new URL(url).port || '5432',
+      DB_NAME: decodeURIComponent(new URL(url).pathname.slice(1)),
+      DB_USER: decodeURIComponent(new URL(url).username),
+      DB_PASSWORD: decodeURIComponent(new URL(url).password),
       NODE_ENV: 'test',
       DB_SSL: 'false',
       JWT_ACCESS_SECRET: 'integration-only-secret-'.repeat(3),

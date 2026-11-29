@@ -2,7 +2,24 @@
 
 NestJS REST API backed by PostgreSQL and Sequelize. Websites share one deployment; records and admin access are scoped by website. Includes JWT authentication, contacts, jobs, applications, private CV storage, durable SMTP notifications, dashboard queries, audit records, retention workers, Swagger, and Jest tests.
 
-## Start locally
+## Run without Docker
+
+Install Node.js 22+ and PostgreSQL, then configure `.env` with separate database fields:
+
+```dotenv
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=websites
+DB_USER=websites
+DB_PASSWORD="your-password"
+DB_SSL=false
+```
+
+Use your actual PostgreSQL database and login. Keep passwords containing `#` quoted; URL encoding is not needed. The API, migrations, and seeders all use these fields. `DATABASE_URL` is no longer used. The existing local `.env` retains its original connection values, including its port.
+
+Configure SMTP and S3 for your running services, then run `npm ci`, `npm run db:migrate`, and `npm run build`. Start the compiled API with `npm start`. For a new database only, run `npm run db:seed` after configuring the bootstrap admin. Production also requires the settings described under deployment below.
+
+## Optional Docker development setup
 
 Requires Node.js 22+, npm, and Docker Compose. The four real website identities and production credentials were not supplied; replace the example entries before deploying.
 
@@ -16,7 +33,7 @@ npm run db:seed
 npm run start:dev
 ```
 
-PowerShell: use `Copy-Item .env.example .env` and `npm.cmd` if script execution policy blocks npm. The local database is on port **5433**, so an existing PostgreSQL service on 5432 is unaffected.
+PowerShell: use `Copy-Item .env.example .env` and `npm.cmd` if script execution policy blocks npm. For this Docker setup, set `DB_PORT=5433` when running the API on the host; the container database is exposed on port **5433**.
 
 - API: `http://localhost:3000/api`
 - Swagger UI: `http://localhost:3000/docs`; JSON: `/docs-json`

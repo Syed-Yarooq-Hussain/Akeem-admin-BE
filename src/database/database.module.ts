@@ -16,7 +16,9 @@ export class Database implements OnModuleInit, OnModuleDestroy {
   readonly audits: ModelStatic<Model<any, any>>;
   readonly uploads: ModelStatic<Model<any, any>>;
   constructor(@Inject(CONFIG) c: AppConfig) {
-    this.sequelize = new Sequelize(c.databaseUrl, {
+    this.sequelize = new Sequelize(c.dbName, c.dbUser, c.dbPassword, {
+      host: c.dbHost,
+      port: c.dbPort,
       dialect: 'postgres',
       logging: false,
       pool: { max: 15, min: 0 },

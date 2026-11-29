@@ -35,7 +35,11 @@ export function config(env: NodeJS.ProcessEnv = process.env) {
   return {
     production,
     port: integer('PORT', 3000),
-    databaseUrl: required('DATABASE_URL'),
+    dbHost: required('DB_HOST'),
+    dbPort: integer('DB_PORT', 5432),
+    dbName: required('DB_NAME'),
+    dbUser: required('DB_USER'),
+    dbPassword: required('DB_PASSWORD'),
     dbSsl: env.DB_SSL === 'true',
     accessSecret,
     origins,

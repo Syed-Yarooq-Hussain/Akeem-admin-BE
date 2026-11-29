@@ -43,7 +43,11 @@ services:
     build: { context: ., target: migration }
     env_file: ${ENV_FILE:-.env}
     environment:
-      DATABASE_URL: postgres://websites:local-db-password@db:5432/websites
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: websites
+      DB_USER: websites
+      DB_PASSWORD: local-db-password
       NODE_ENV: development
     depends_on:
       db: { condition: service_healthy }
@@ -52,7 +56,11 @@ services:
     env_file: ${ENV_FILE:-.env}
     environment:
       NODE_ENV: development
-      DATABASE_URL: postgres://websites:local-db-password@db:5432/websites
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: websites
+      DB_USER: websites
+      DB_PASSWORD: local-db-password
       S3_ENDPOINT: http://storage:9000
       SMTP_HOST: mail
     ports: ['127.0.0.1:3000:3000']
